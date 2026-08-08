@@ -22,25 +22,11 @@ If you want the binary available as a bare command, `go install ./cmd/wcl-cli` w
 
 ### Pre-built binary
 
-Build the binary and copy it onto your `$PATH`, or download a pre-built binary for your platform from the [latest release](https://github.com/andngu/wcl-cli/releases). On macOS, clear the Gatekeeper quarantine: `xattr -d com.apple.quarantine <binary>`. On Unix, mark it executable: `chmod +x <binary>`. Pre-built bundles ship with the `wcl-mcp` MCP server under `bin/`.
+Build the binary and copy it onto your `$PATH`, or `make build` to produce `bin/wcl-cli`. Pre-built release binaries (plus the `wcl-mcp` MCP server under `bin/`) will ship with the first tagged release; until then, install from source with `go install ./cmd/wcl-cli` as above.
 
 
 
-This CLI ships an [MCPB](https://github.com/modelcontextprotocol/mcpb) bundle — Claude Desktop's standard format for one-click MCP extension installs (no JSON config required).
-
-The bundle reuses your local OAuth tokens — authenticate first if you haven't:
-
-```bash
-wcl-cli auth login
-```
-
-To install:
-
-1. Download the `.mcpb` for your platform from the [latest release](https://github.com/andngu/wcl-cli/releases).
-2. Double-click the `.mcpb` file. Claude Desktop opens and walks you through the install.
-3. Fill in `WARCRAFT_LOGS_CLIENT_ID` and `WARCRAFT_LOGS_CLIENT_SECRET` when Claude Desktop prompts you.
-
-Requires Claude Desktop 1.0.0 or later. Pre-built bundles ship for macOS Apple Silicon (`darwin-arm64`) and Windows (`amd64`, `arm64`); for other platforms, use the manual config below.
+This CLI ships an [MCPB](https://github.com/modelcontextprotocol/mcpb) bundle — Claude Desktop's standard format for one-click MCP extension installs (no JSON config required). The `.mcpb` bundle will be published with the first tagged release; until then, install the MCP server from source and configure it manually with the snippet below.
 
 <details>
 <summary>Manual JSON config (advanced)</summary>
