@@ -12,6 +12,9 @@ coverage/
 *.db-journal
 *.db-wal
 *.toml.bak
+.env
+.env.*
+!.env.example
 .data/
 .cache/
 .codegraph/
