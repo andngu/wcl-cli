@@ -1,0 +1,25 @@
+# Build artifacts
+bin/
+
+# Go coverage / test outputs
+*.out
+*.test
+coverage.*
+coverage/
+
+# Local state, cache, credentials, and databases (never commit)
+*.db
+*.db-journal
+*.db-wal
+*.toml.bak
+.data/
+.cache/
+.codegraph/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/

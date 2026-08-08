@@ -1,0 +1,61 @@
+{
+  "api_name": "warcraft-logs",
+  "base_url": "https://www.warcraftlogs.com",
+  "description": "Every Warcraft Logs v2 query as a typed command, plus a points-budget ledger and parse history no other tool has.",
+  "mcp_ready": "full",
+  "http_transport": "standard",
+  "auth": {
+    "type": "oauth2",
+    "header": "Authorization",
+    "format": "Bearer {WARCRAFT_LOGS_CLIENT_ID}",
+    "env_vars": [
+      "WARCRAFT_LOGS_CLIENT_ID",
+      "WARCRAFT_LOGS_CLIENT_SECRET"
+    ],
+    "env_var_specs": [
+      {
+        "name": "WARCRAFT_LOGS_CLIENT_ID",
+        "kind": "per_call",
+        "required": true,
+        "sensitive": true,
+        "inferred": true
+      },
+      {
+        "name": "WARCRAFT_LOGS_CLIENT_SECRET",
+        "kind": "per_call",
+        "required": true,
+        "sensitive": true,
+        "inferred": true
+      }
+    ]
+  },
+  "required_headers": [
+    {
+      "name": "User-Agent",
+      "value": "wcl-cli/0.1.0 (+https://www.warcraftlogs.com/api/docs)"
+    }
+  ],
+  "tools": [
+    {
+      "name": "graphql_query",
+      "description": "Execute a raw GraphQL query (escape hatch for anything the typed commands don't cover). Required: query. Optional: variables. Returns the new GraphQLResponse.",
+      "method": "POST",
+      "path": "/api/v2/client",
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "location": "body",
+          "description": "GraphQL document to execute against the v2 client endpoint",
+          "required": true
+        },
+        {
+          "name": "variables",
+          "type": "object",
+          "location": "body",
+          "description": "GraphQL variables as a JSON object"
+        }
+      ]
+    }
+  ]
+}

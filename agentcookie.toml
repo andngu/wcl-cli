@@ -1,0 +1,17 @@
+# agentcookie.toml: secrets-bus adoption manifest v2
+# See docs/spec-agentcookie-secrets-bus-v2-adoption.md
+schema_version = 2
+name = "wcl-cli"
+display_name = "Warcraft Logs"
+description = "Every Warcraft Logs v2 query as a typed command, plus a points-budget ledger and parse history no other tool has."
+project_kind = "cli"
+
+[secrets.file]
+path = "~/.config/wcl-cli/config.toml"
+
+[sync]
+default = false
+
+[sync.keys]
+WARCRAFT_LOGS_CLIENT_ID = true
+WARCRAFT_LOGS_CLIENT_SECRET = true

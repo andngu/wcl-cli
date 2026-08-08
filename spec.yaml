@@ -1,0 +1,80 @@
+name: warcraft-logs
+description: "Warcraft Logs v2 GraphQL API CLI — typed commands for character parses, report analysis, rankings, and points-budget accounting."
+version: "0.1.0"
+base_url: "https://www.warcraftlogs.com"
+health_check_path: "/oauth/token"
+category: media-and-entertainment
+
+required_headers:
+  - name: User-Agent
+    value: "wcl-cli/0.1.0 (+https://www.warcraftlogs.com/api/docs)"
+
+auth:
+  type: oauth2
+  oauth2_grant: client_credentials
+  header: "Authorization"
+  format: "Bearer {token}"
+  token_url: "https://www.warcraftlogs.com/oauth/token"
+  env_vars:
+    - WARCRAFT_LOGS_CLIENT_ID
+    - WARCRAFT_LOGS_CLIENT_SECRET
+
+config:
+  format: toml
+  path: "~/.config/wcl-cli/config.toml"
+
+learn:
+  ticker_patterns:
+    - "^[a-zA-Z0-9]{16}$"
+  synonyms:
+    "parses": "rankings"
+    "damage per second": "dps"
+    "healing per second": "hps"
+  stopwords:
+    - log
+    - report
+  entity_lookup_seeds:
+    metric:
+      - canonical: dps
+        aliases: [damage, dmg, damage-done]
+      - canonical: hps
+        aliases: [healing, heal, healing-done]
+      - canonical: bossdps
+        aliases: [boss-dps, boss-damage]
+    difficulty:
+      - canonical: mythic
+        aliases: [m, mythic-difficulty]
+      - canonical: heroic
+        aliases: [h, hc]
+      - canonical: normal
+        aliases: [n, nm]
+
+resources:
+  graphql:
+    description: "Run raw GraphQL queries against the Warcraft Logs v2 client API"
+    endpoints:
+      query:
+        method: POST
+        path: "/api/v2/client"
+        description: "Execute a raw GraphQL query (escape hatch for anything the typed commands don't cover)"
+        example: "  wcl-cli graphql query --query '{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }'"
+        body:
+          properties:
+            query:
+              type: string
+              required: true
+              description: "GraphQL document to execute against the v2 client endpoint"
+            variables:
+              type: object
+              description: "GraphQL variables as a JSON object"
+        response:
+          type: object
+          item: GraphQLResponse
+
+types:
+  GraphQLResponse:
+    fields:
+      - name: data
+        type: string
+      - name: errors
+        type: string

@@ -1,0 +1,63 @@
+{
+  "manifest_version": "0.3",
+  "name": "wcl-mcp",
+  "display_name": "Warcraft Logs",
+  "version": "0.1.0",
+  "description": "Every Warcraft Logs v2 query as a typed command, plus a points-budget ledger and parse history no other tool has.",
+  "author": {
+    "name": "Andrew and contributors"
+  },
+  "license": "Apache-2.0",
+  "server": {
+    "type": "binary",
+    "entry_point": "bin/wcl-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/bin/wcl-mcp",
+      "args": [],
+      "env": {
+        "WARCRAFT_LOGS_CLIENT_ID": "${user_config.warcraft_logs_client_id}",
+        "WARCRAFT_LOGS_CLIENT_SECRET": "${user_config.warcraft_logs_client_secret}",
+        "WARCRAFT_LOGS_OAUTH_SCOPE": "${user_config.warcraft_logs_oauth_scope}",
+        "WARCRAFT_LOGS_USER_AGENT": "${user_config.warcraft_logs_user_agent}"
+      }
+    }
+  },
+  "user_config": {
+    "warcraft_logs_client_id": {
+      "type": "string",
+      "title": "WARCRAFT_LOGS_CLIENT_ID",
+      "description": "Sets WARCRAFT_LOGS_CLIENT_ID for the Warcraft Logs MCP server.",
+      "sensitive": true,
+      "required": true
+    },
+    "warcraft_logs_client_secret": {
+      "type": "string",
+      "title": "WARCRAFT_LOGS_CLIENT_SECRET",
+      "description": "Sets WARCRAFT_LOGS_CLIENT_SECRET for the Warcraft Logs MCP server.",
+      "sensitive": true,
+      "required": true
+    },
+    "warcraft_logs_oauth_scope": {
+      "type": "string",
+      "title": "WARCRAFT_LOGS_OAUTH_SCOPE",
+      "description": "Sets WARCRAFT_LOGS_OAUTH_SCOPE for the Warcraft Logs MCP server. Required by the generated client for credential refresh or hand-written auth flow.",
+      "sensitive": true,
+      "required": true
+    },
+    "warcraft_logs_user_agent": {
+      "type": "string",
+      "title": "WARCRAFT_LOGS_USER_AGENT",
+      "description": "Sets WARCRAFT_LOGS_USER_AGENT for the Warcraft Logs MCP server. Required by the generated client for credential refresh or hand-written auth flow.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "compatibility": {
+    "claude_desktop": ">=1.0.0",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ]
+  }
+}

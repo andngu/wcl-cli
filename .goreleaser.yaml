@@ -1,0 +1,51 @@
+version: 2
+project_name: wcl-cli
+changelog:
+  disable: true
+builds:
+  - id: wcl-cli
+    main: ./cmd/wcl-cli
+    binary: wcl-cli
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/andngu/wcl-cli/internal/cli.version={{ .Version }}
+    targets:
+      - darwin_amd64
+      - darwin_arm64
+      - linux_amd64
+      - linux_arm64
+      - windows_amd64
+      - windows_arm64
+  - id: wcl-mcp
+    main: ./cmd/wcl-mcp
+    binary: wcl-mcp
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    targets:
+      - darwin_amd64
+      - darwin_arm64
+      - linux_amd64
+      - linux_arm64
+      - windows_amd64
+      - windows_arm64
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+checksum:
+  name_template: checksums.txt
+brews:
+  - name: wcl-cli
+    repository:
+      owner: andngu
+      name: homebrew-tap
+    homepage: "https://github.com/andngu/wcl-cli"
+    description: "Every Warcraft Logs v2 query as a typed command, plus a points-budget ledger and parse history no other tool has."
+    install: |
+      bin.install "wcl-cli"
+      bin.install "wcl-mcp"
