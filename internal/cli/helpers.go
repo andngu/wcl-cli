@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/andngu/wcl-cli/internal/client"
+	"github.com/andngu/wcl-cli/internal/cliutil"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"io"
@@ -19,8 +21,6 @@ import (
 	"text/tabwriter"
 	"time"
 	"unicode"
-	"github.com/andngu/wcl-cli/internal/client"
-	"github.com/andngu/wcl-cli/internal/cliutil"
 )
 
 var As = errors.As
@@ -671,6 +671,19 @@ func wrapAgentOutput(data json.RawMessage, meta map[string]any) (json.RawMessage
 	return json.Marshal(envelope)
 }
 
+// envelopeCollectionKeys lists the canonical collection wrapper keys the CLI
+// prints around machine output ({"results": [...]}). unwrapSingleKeyArray
+// flattens them on the way out; stripSelectEnvelopePrefix drops them from
+// --select paths on the way in. Both must agree, so they share this set.
+var envelopeCollectionKeys = map[string]bool{
+	"results": true,
+	"data":    true,
+	"items":   true,
+	"nodes":   true,
+	"entries": true,
+	"records": true,
+}
+
 // unwrapSingleKeyArray flattens single-key collection envelopes
 // ({"results":[...]}, {"data":[...]}, etc.) so the agent envelope
 // emits a stable .results[] across APIs. Multi-key objects pass
@@ -695,7 +708,7 @@ func unwrapSingleKeyArray(data json.RawMessage) json.RawMessage {
 		return data
 	}
 	for key, val := range obj {
-		if key != "results" && key != "data" && key != "items" && key != "nodes" && key != "entries" && key != "records" {
+		if !envelopeCollectionKeys[key] {
 			return data
 		}
 		trimmed := bytes.TrimLeft(val, " \t\r\n")
@@ -726,7 +739,60 @@ func filterFields(data json.RawMessage, fields string) json.RawMessage {
 	if len(paths) == 0 {
 		return data
 	}
+	// Provenance wrapping happens *after* filtering, so a selector written
+	// against the printed envelope ("results.name") would descend into a key
+	// the raw payload does not carry yet and project every record to {}.
+	paths = stripSelectEnvelopePrefix(data, paths)
+	if len(paths) == 0 {
+		// Every path was a bare envelope key ("--select results"): the user
+		// asked for the whole collection, so hand back the payload intact.
+		return data
+	}
 	return filterFieldsRec(data, paths)
+}
+
+// stripSelectEnvelopePrefix drops a leading envelope-collection segment from
+// each --select path when the payload being projected does not itself carry
+// that key. Paths whose head genuinely matches a root key are left untouched
+// so normal descent keeps working ({"rankings":{...}} + "rankings.name"), and
+// heads outside envelopeCollectionKeys are never stripped.
+func stripSelectEnvelopePrefix(data json.RawMessage, paths [][]string) [][]string {
+	rootKeys := selectRootKeyMatches(data)
+	out := make([][]string, 0, len(paths))
+	for _, p := range paths {
+		if len(p) == 0 {
+			continue
+		}
+		if !envelopeCollectionKeys[p[0]] || rootKeys[p[0]] {
+			out = append(out, p)
+			continue
+		}
+		if rest := p[1:]; len(rest) > 0 {
+			out = append(out, rest)
+		}
+	}
+	return out
+}
+
+// selectRootKeyMatches returns the set of --select segments that would match a
+// key on the root object, mirroring matchSelectSegment's case-insensitive and
+// camelCase→kebab-case matching so this helper never strips a segment that
+// descent would have resolved. Arrays and non-objects yield an empty set.
+func selectRootKeyMatches(data json.RawMessage) map[string]bool {
+	leading := bytes.TrimLeft(data, " \t\r\n")
+	if len(leading) == 0 || leading[0] != '{' {
+		return nil
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(data, &obj); err != nil {
+		return nil
+	}
+	keys := make(map[string]bool, len(obj)*2)
+	for k := range obj {
+		keys[strings.ToLower(k)] = true
+		keys[camelToKebab(k)] = true
+	}
+	return keys
 }
 
 // filterFieldsRec applies path filters to a JSON value. Each path is a list of

@@ -179,6 +179,41 @@ func TestFilterFields(t *testing.T) {
 			fields: "id",
 			want:   `{}`,
 		},
+		{
+			// Selectors written against the printed provenance envelope
+			// ("results.name") must not project a bare-array payload to
+			// [{}]. The envelope head is stripped, so the projection is
+			// identical to selecting "name" record-wise.
+			name:   "envelope head stripped from bare array",
+			input:  `[{"id":"a","name":"x","other":"y"},{"id":"b","name":"z","other":"w"}]`,
+			fields: "results.name",
+			want:   `[{"name":"x"},{"name":"z"}]`,
+		},
+		{
+			// A bare envelope key over a bare array selects the whole
+			// collection, not every record filtered to {}.
+			name:   "bare envelope key over bare array returns whole array",
+			input:  `[{"id":"a","name":"x","other":"y"},{"id":"b","name":"z","other":"w"}]`,
+			fields: "results",
+			want:   `[{"id":"a","name":"x","other":"y"},{"id":"b","name":"z","other":"w"}]`,
+		},
+		{
+			// Object payload whose wrapper key is not the envelope head:
+			// the head is stripped and the selector projects inside the
+			// wrapped array records.
+			name:   "envelope head stripped from data-envelope object",
+			input:  `{"data":[{"id":"a","name":"x","other":"y"}]}`,
+			fields: "results.name",
+			want:   `{"data":[{"name":"x"}]}`,
+		},
+		{
+			// When the payload genuinely carries the envelope key, the
+			// head is left alone and normal descent applies.
+			name:   "results envelope key present still descends normally",
+			input:  `{"results":[{"id":"a","name":"x","other":"y"}]}`,
+			fields: "results.name",
+			want:   `{"results":[{"name":"x"}]}`,
+		},
 	}
 	for _, tc := range cases {
 		tc := tc
