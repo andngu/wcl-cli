@@ -145,10 +145,14 @@ func boundCtx(parent context.Context, flags *rootFlags) (context.Context, contex
 
 // parentNoSubcommandRunE returns a RunE that handles parents invoked without a
 // subcommand. In machine output (--json/--agent) the parent emits a structured
-// error to stdout listing valid subcommands and exits 2; otherwise cobra's
+// error to stderr listing valid subcommands and exits 2; otherwise cobra's
 // default help text is printed. Without this, agents driving the CLI in
 // --agent mode received only human-readable help on stdout and exit 0, with no
-// signal that the invocation was incomplete.
+// signal that the invocation was incomplete. The JSON envelope goes to stderr
+// (never stdout) and Cobra's duplicate plain-text "Error:" line is suppressed
+// via SilenceErrors on this command only, so the machine stream carries exactly
+// one error shape. Gated on asJSON to match every other JSON error envelope in
+// the tree; --csv/--plain/--quiet have no JSON error shape.
 func parentNoSubcommandRunE(flags *rootFlags) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
 		if flags != nil && flags.asJSON {
@@ -159,7 +163,8 @@ func parentNoSubcommandRunE(flags *rootFlags) func(*cobra.Command, []string) err
 				}
 			}
 			sort.Strings(subs)
-			_ = json.NewEncoder(cmd.OutOrStdout()).Encode(map[string]any{
+			cmd.SilenceErrors = true
+			_ = json.NewEncoder(cmd.ErrOrStderr()).Encode(map[string]any{
 				"error":             "subcommand required",
 				"valid_subcommands": subs,
 			})

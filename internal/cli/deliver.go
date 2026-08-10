@@ -32,23 +32,28 @@ func ParseDeliverSink(spec string) (DeliverSink, error) {
 	if spec == "" || spec == "stdout" {
 		return DeliverSink{Scheme: "stdout"}, nil
 	}
+	// Sink-specifier validation is a flag-level usage error: the
+	// supported-set message is a structured refusal, not a runtime
+	// failure, so it must exit 2 (usageErr) rather than the generic 1.
+	// Genuine runtime delivery failures (HTTP/webhook/file write) stay
+	// plain errors and keep exit 1.
 	idx := strings.Index(spec, ":")
 	if idx == -1 {
-		return DeliverSink{}, fmt.Errorf("unknown --deliver sink %q: expected scheme:target (supported: stdout, file:<path>, webhook:<url>)", spec)
+		return DeliverSink{}, usageErr(fmt.Errorf("unknown --deliver sink %q: expected scheme:target (supported: stdout, file:<path>, webhook:<url>)", spec))
 	}
 	scheme := spec[:idx]
 	target := spec[idx+1:]
 	switch scheme {
 	case "file":
 		if target == "" {
-			return DeliverSink{}, fmt.Errorf("--deliver file:<path> requires a path")
+			return DeliverSink{}, usageErr(fmt.Errorf("--deliver file:<path> requires a path"))
 		}
 	case "webhook":
 		if !strings.HasPrefix(target, "http://") && !strings.HasPrefix(target, "https://") {
-			return DeliverSink{}, fmt.Errorf("--deliver webhook:<url> requires an http:// or https:// URL, got %q", target)
+			return DeliverSink{}, usageErr(fmt.Errorf("--deliver webhook:<url> requires an http:// or https:// URL, got %q", target))
 		}
 	default:
-		return DeliverSink{}, fmt.Errorf("unknown --deliver scheme %q (supported: stdout, file, webhook)", scheme)
+		return DeliverSink{}, usageErr(fmt.Errorf("unknown --deliver scheme %q (supported: stdout, file, webhook)", scheme))
 	}
 	return DeliverSink{Scheme: scheme, Target: target}, nil
 }

@@ -12,13 +12,13 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
 	"github.com/andngu/wcl-cli/internal/client"
 	"github.com/andngu/wcl-cli/internal/cliutil"
 	"github.com/andngu/wcl-cli/internal/config"
 	"github.com/andngu/wcl-cli/internal/learn"
 	"github.com/andngu/wcl-cli/internal/store"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 type rootFlags struct {
@@ -290,7 +290,7 @@ See README.md or the bundled SKILL.md for recipes.`,
 	rootCmd.AddCommand(newRatelimitCmd(flags))
 	rootCmd.AddCommand(newAPICmd(flags))
 	rootCmd.AddCommand(newGraphqlPromotedCmd(flags))
-	rootCmd.AddCommand(newVersionCmd())
+	rootCmd.AddCommand(newVersionCmd(flags))
 	// Self-learning loop commands. newLearnConfig (defined in
 	// learn_init.go) reads spec.Learn.TickerPatterns + Stopwords and
 	// returns a configured *entities.Config every call site shares;

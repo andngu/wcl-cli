@@ -13,12 +13,21 @@ var version = "0.0.0-dev"
 
 // newVersionCmd prints the CLI name and version. Shared by the HTTP and device
 // generators so both printed-CLI shapes carry an identical version command.
-func newVersionCmd() *cobra.Command {
+// Under machine output (--json/--agent) the version flows through the standard
+// JSON path so agents get a parseable {"version": ...} result instead of a
+// human line on stdout.
+func newVersionCmd(flags *rootFlags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Print version",
-		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Printf("%s %s\n", cmd.Root().Name(), version)
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if flags != nil && (flags.asJSON || flags.agent) {
+				return printJSONFiltered(cmd.OutOrStdout(), map[string]any{
+					"version": version,
+				}, flags)
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "%s %s\n", cmd.Root().Name(), version)
+			return nil
 		},
 	}
 }
