@@ -426,7 +426,7 @@ If a correction is only meaningful with user-specific context, it belongs in a p
 
 ## Agent Feedback
 
-When you (or the agent) notice something off about this CLI, record it:
+This is a compounding improvement loop for the CLI itself. Each entry should describe friction with the TOOL, so a filed issue makes the CLI better for every future agent. When you (or the agent) catch friction with the CLI, record it:
 
 ```
 wcl-cli feedback "the --since flag is inclusive but docs say exclusive"
@@ -434,9 +434,29 @@ wcl-cli feedback --stdin < notes.txt
 wcl-cli feedback list --json --limit 10
 ```
 
-Entries are stored locally as `feedback.jsonl` under the resolved data dir. They are never POSTed unless `WARCRAFT_LOGS_FEEDBACK_ENDPOINT` is set AND either `--send` is passed or `WARCRAFT_LOGS_FEEDBACK_AUTO_SEND=true`. Default behavior is local-only.
+The scope contract is the CLI only. **File feedback about:**
 
-Write what *surprised* you, not a bug report. Short, specific, one line: that is the part that compounds.
+- CLI bugs and silent failures
+- missing or confusing flags (including a flag that silently drops or misorders input)
+- misleading help or docs
+- confusing or hard-to-parse output (including silent null returns)
+- missing capabilities you had to work around
+
+**Never file feedback about:**
+
+- Warcraft Logs data or API results — those are data questions, not tool friction
+- game content questions
+- user-specific context or notes
+- identifiers / PII — player or character names, report codes, emails, tokens (same discipline as the teach-loop PII rules above)
+
+Entries are stored locally as `feedback.jsonl` under the resolved data dir. They are never delivered upstream unless a sink is configured AND either `--send` is passed or `WARCRAFT_LOGS_FEEDBACK_AUTO_SEND=true`. Default behavior is local-only. `--home`/path env vars relocate only the local ledger and store; the delivery env vars are process-global, so a relocated run can still auto-file upstream issues. Two sinks are supported (both fire when both are configured):
+
+- **Webhook**: `WARCRAFT_LOGS_FEEDBACK_ENDPOINT=<url>` — the entry is POSTed as JSON.
+- **GitHub issue**: `WARCRAFT_LOGS_FEEDBACK_GITHUB_REPO=owner/repo` — the entry is filed as a GitHub issue labeled `agent-feedback` (title from the first line, body carries the full text plus cli/version/agent metadata). The token comes from `WARCRAFT_LOGS_FEEDBACK_GITHUB_TOKEN`, `GITHUB_TOKEN`, or `GH_TOKEN` (first non-empty wins; it needs `issues: write` on the target repo). Pair with `WARCRAFT_LOGS_FEEDBACK_AUTO_SEND=true` to turn every agent feedback invocation into an issue automatically.
+
+A failed upstream delivery never loses the entry: the local write happens first and the failure is a warning, not an error.
+
+Write what *surprised* you, not a bug report. Short, specific, one line: one specific line about tool friction today saves every future agent the same stumble — that is the part that compounds.
 
 ## Output Delivery
 

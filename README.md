@@ -24,7 +24,38 @@ If you want the binary available as a bare command, `go install ./cmd/wcl-cli` w
 
 Build the binary and copy it onto your `$PATH`, or `make build` to produce `bin/wcl-cli`. Pre-built release binaries (plus the `wcl-mcp` MCP server under `bin/`) will ship with the first tagged release; until then, install from source with `go install ./cmd/wcl-cli` as above.
 
+## Use from other projects (single source of truth)
 
+This repo stays the only place you edit the CLI and `SKILL.md`. Other projects consume it through symlinks, so fixes here propagate everywhere without any sync step.
+
+**Binary via symlink** — `go install` copies the binary and goes stale. Instead, symlink it into your `$PATH`:
+
+```bash
+make build
+ln -sn "$(pwd)/bin/wcl-cli" ~/.local/bin/wcl-cli
+```
+
+After any change, `make build` here updates every consumer instantly. (`~/.local/bin` must be on your `$PATH`.)
+
+**Agent skill via symlink** — symlink the repo into your agent harness's user-level skills root so every project discovers it:
+
+```bash
+ln -sn "$(pwd)" ~/.claude/skills/warcraft-logs
+```
+
+The skill name comes from the `SKILL.md` frontmatter (`wcl-warcraft-logs`), not the directory name. Skill discovery follows symlinks and happens at agent-session startup, so already-open sessions won't see a change. For per-project scoping, use `<project>/.claude/skills/` instead of the user-level root.
+
+**Close the feedback loop from any project** — with the GitHub sink configured in your shell profile, CLI friction hit in *any* consuming project files a scoped `agent-feedback` issue back on this repo:
+
+```bash
+export WARCRAFT_LOGS_FEEDBACK_GITHUB_REPO=<owner>/<repo>
+export WARCRAFT_LOGS_FEEDBACK_AUTO_SEND=true
+export WARCRAFT_LOGS_FEEDBACK_GITHUB_TOKEN=<token with issues:write>
+```
+
+See the scope contract in `SKILL.md`'s Agent Feedback section: CLI friction only, no identifiers.
+
+Local state (learn store, points ledger, feedback ledger) is user-level, so learnings compound across every consuming project automatically.
 
 This CLI ships an [MCPB](https://github.com/modelcontextprotocol/mcpb) bundle — Claude Desktop's standard format for one-click MCP extension installs (no JSON config required). The `.mcpb` bundle will be published with the first tagged release; until then, install the MCP server from source and configure it manually with the snippet below.
 

@@ -53,4 +53,6 @@ The store's schema stamp is one-way: once this binary opens the database, an old
 
 Disable the loop with `--no-learn` per-invocation or `WARCRAFT_LOGS_NO_LEARN=true` for the whole session - useful for deterministic agent flows that don't want a learning row to silently change subsequent query results.
 
+When you hit friction with the CLI itself — a bug, a confusing or missing flag, misleading help — record it with `wcl-cli feedback "<one specific line>"`. Feedback is scoped to the CLI tool only: never WCL data or API questions, never identifiers. When the GitHub sink is configured it files an issue on the CLI repo, so the tool compounds.
+
 For install, auth, examples, and longer product guidance, read `README.md` and `SKILL.md`. This file intentionally stays small so repo-local agents get invariant local guidance without duplicating those docs.

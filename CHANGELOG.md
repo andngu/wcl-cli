@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Feedback: GitHub issue sink
+
+- `wcl-cli feedback` gains an opt-in GitHub sink: set `WARCRAFT_LOGS_FEEDBACK_GITHUB_REPO=owner/repo` and a token (`WARCRAFT_LOGS_FEEDBACK_GITHUB_TOKEN`, `GITHUB_TOKEN`, or `GH_TOKEN`) and, under the existing `--send` / `WARCRAFT_LOGS_FEEDBACK_AUTO_SEND=true` gate, each feedback entry is filed as a GitHub issue labeled `agent-feedback`. The local `feedback.jsonl` write still happens first; delivery failures warn instead of erroring. `agent-context`'s `feedback_endpoint_configured` now also reports true when the GitHub sink is configured.
+
 ### Renamed to `wcl-cli` (breaking)
 
 - The CLI and MCP binaries are renamed to `wcl-cli` / `wcl-mcp` (previously a longer, press-branded pair of names).
