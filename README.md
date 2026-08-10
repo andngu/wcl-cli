@@ -314,6 +314,7 @@ wcl-cli graphql --query '{ rateLimitData { limitPerHour pointsSpentThisHour poin
 wcl-cli graphql --query '{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }' --dry-run
 
 # Agent mode — JSON + compact + no prompts in one flag
+#   --agent also wraps stdout in an envelope (meta.source = live|local); --json alone stays bare
 wcl-cli graphql --query '{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }' --agent
 ```
 
@@ -329,7 +330,7 @@ This CLI is designed for AI agent consumption:
 - **Offline-friendly** - sync/search commands can use the local SQLite store when available
 - **Agent-safe by default** - no colors or formatting unless `--human-friendly` is set
 
-Exit codes: `0` success, `2` usage error, `3` not found, `4` auth error, `5` API error, `7` rate limited, `10` config error.
+Exit codes: `0` success, `1` runtime error, `2` usage error, `3` not found, `4` auth error, `5` API error, `7` rate limited, `10` config error.
 
 ## Health Check
 

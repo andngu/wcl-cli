@@ -127,7 +127,7 @@ When you know what you want to do but not which command does it, ask the CLI dir
 wcl-cli which "<capability in your own words>"
 ```
 
-`which` resolves a natural-language capability query to the best matching command from this CLI's curated feature index. Exit code `0` means at least one match; exit code `2` means no confident match — fall back to `--help` or use a narrower query.
+`which` resolves a natural-language capability query to the best matching command from this CLI's curated feature index. In `--agent`/JSON mode the exit is always `0` and zero matches come back as an empty `matches` array — check its length; human mode exits `2` on no confident match — fall back to `--help` or use a narrower query.
 
 ## Recipes
 
@@ -179,10 +179,10 @@ Run `wcl-cli doctor` to verify setup.
 
 ## Agent Mode
 
-Add `--agent` to any command. Expands to: `--json --compact --no-input --no-color --yes`.
+Add `--agent` to any command. Expands to: `--json --compact --no-input --no-color --yes` and wraps stdout in the provenance envelope below. `--json` without `--agent` stays backward-compatible bare output.
 
 - **Pipeable** — JSON on stdout, errors on stderr
-- **Filterable** — `--select` keeps a subset of fields. Dotted paths descend into nested structures; arrays traverse element-wise. Critical for keeping context small on verbose APIs:
+- **Filterable** — `--select` keeps a subset of fields. Dotted paths descend into nested structures; arrays traverse element-wise. Leading envelope-collection heads (`results`, `data`, `items`, …) are optional — `--select results.name` and `--select name` project identically. Critical for keeping context small on verbose APIs:
 
   ```bash
   wcl-cli graphql --query '{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }' --agent --select id,name,status
@@ -194,7 +194,7 @@ Add `--agent` to any command. Expands to: `--json --compact --no-input --no-colo
 
 ### Response envelope
 
-Commands that read from the local store or the API wrap output in a provenance envelope:
+Under `--agent`, commands wrap output in a provenance envelope (pure `--json`/`--csv` runs stay bare for backward compatibility):
 
 ```json
 {
@@ -214,7 +214,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
 - Resolution order is per-kind env var, `--home`, `WARCRAFT_LOGS_HOME`, XDG (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`), then platform defaults.
 - `config` contains settings like `config.toml` and profiles. `data` contains `credentials.toml`, `data.db`, and cached OAuth token sidecars. `state` contains persisted queries, jobs, and `teach.log`. `cache` contains regenerable HTTP/cache files.
 - Stored secrets live in `credentials.toml` under the data dir. Existing legacy `config.toml` secrets are read for compatibility and leave `config.toml` on the first auth write.
-- Run `wcl-cli doctor --fail-on warn` to surface path and credential-location warnings. `agent-context` exposes a schema v4 `paths` block for agents that need the resolved dirs.
+- Run `wcl-cli doctor --fail-on warn` to surface path and credential-location warnings. `agent-context` exposes a schema v4 `paths` block for agents that need the resolved dirs — flat `*_dir` keys (`config_dir`, `data_dir`, `state_dir`, `cache_dir`), not `doctor`'s nested rung/source shape.
 - For MCP, pass relocation through the MCP host config. The MCP binary does not inherit CLI flags:
 
   ```json
@@ -279,6 +279,8 @@ The response envelope:
   "notes": "<duplicate surface for non-playbook callers>"
 }
 ```
+
+Envelope fields are `omitempty`: `playbook`, `candidates`, `notes`, and `mismatches` are absent (not `null`) when there is nothing to report, and a cold miss has `found: false` with an empty `results` array. Assert on key presence rather than null checks.
 
 Empty-store short-circuit: if the store has no learnings, playbooks, or candidates yet (recall finds nothing and `learnings list` and `learnings candidates` are both empty), skip recall for the rest of this session instead of taxing every query; resume recall-first once something has been taught.
 
@@ -489,6 +491,7 @@ Explicit flags always win over profile values; profile values win over defaults.
 | Code | Meaning |
 |------|---------|
 | 0 | Success |
+| 1 | Runtime error (unclassified I/O or store failure) |
 | 2 | Usage error (wrong arguments) |
 | 3 | Resource not found |
 | 4 | Authentication required |
