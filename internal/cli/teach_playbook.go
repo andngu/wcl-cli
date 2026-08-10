@@ -47,7 +47,7 @@ func newTeachPlaybookCmd(flags *rootFlags, learnCfg *entities.Config) *cobra.Com
 		// learn store, so MCP hosts see destructive=false + openWorld=false.
 		Annotations: map[string]string{
 			"wcl:typed-exit-codes": "0,2",
-			"mcp:local-write":     "true",
+			"mcp:local-write":      "true",
 		},
 		Long: `Stores a structured CLI command sequence (with entity slots) and/or
 free-form gotchas/workarounds, keyed on the structural query family.
@@ -64,7 +64,12 @@ agents can record playbooks without a file on disk.`,
     --notes-file ~/playbooks/recipe-notes.md`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cmd.SilenceUsage = true
-			cmd.SilenceErrors = true
+			// Unlike `teach` and `playbook amend`, teach-playbook is not a
+			// fire-and-forget surface: --help documents the flags it
+			// requires, so a rejection has to name the missing flag rather
+			// than exit 2 in silence. SilenceUsage above still keeps the
+			// full usage dump out of the way, so cobra prints exactly one
+			// "Error: ..." line on stderr.
 			if noLearnActive(flags) {
 				return nil
 			}
@@ -72,13 +77,13 @@ agents can record playbooks without a file on disk.`,
 				return nil
 			}
 			if strings.TrimSpace(query) == "" {
-				return usageErr(fmt.Errorf("--query is required"))
+				return usageErr(fmt.Errorf("teach-playbook requires --query (see --help)"))
 			}
 			if strings.TrimSpace(playbookFile) != "" && strings.TrimSpace(playbookJSONInline) != "" {
 				return usageErr(fmt.Errorf("--playbook-json and --playbook-file are mutually exclusive"))
 			}
 			if strings.TrimSpace(playbookFile) == "" && strings.TrimSpace(playbookJSONInline) == "" && strings.TrimSpace(notesText) == "" && strings.TrimSpace(notesFile) == "" {
-				return usageErr(fmt.Errorf("at least one of --playbook-json, --playbook-file, --notes, --notes-file is required"))
+				return usageErr(fmt.Errorf("teach-playbook requires at least one of --playbook-file, --playbook-json, --notes-file, --notes (see --help)"))
 			}
 
 			playbookJSON, notes, err := resolvePlaybookInputs(playbookFile, notesText, notesFile)
@@ -186,7 +191,7 @@ func newPlaybookAmendCmd(flags *rootFlags, learnCfg *entities.Config) *cobra.Com
 		// store, so MCP hosts see destructive=false + openWorld=false.
 		Annotations: map[string]string{
 			"wcl:typed-exit-codes": "0,2",
-			"mcp:local-write":     "true",
+			"mcp:local-write":      "true",
 		},
 		Long: `Appends a timestamped note to the matching family's playbook notes_text.
 If no playbook exists for the family yet, creates a notes-only one.

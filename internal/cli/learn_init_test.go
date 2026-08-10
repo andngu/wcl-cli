@@ -4,12 +4,98 @@ package cli
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/andngu/wcl-cli/internal/learn"
 	"github.com/andngu/wcl-cli/internal/store"
 )
+
+// TestLearningsList_ShowsFreshTeachUnderSameHome is the --home
+// regression guard for the teach -> learnings list -> forget loop: a
+// row taught in a relocated home must be immediately visible to
+// `learnings list --agent` (and to nothing else after
+// `learnings forget --all`), resolved through the same --home data
+// directory and never a second, silently-empty store.
+func TestLearningsList_ShowsFreshTeachUnderSameHome(t *testing.T) {
+	const query = "home relocation probe alpha"
+	home := withTempLearnHome(t)
+
+	stdout, _, err := runRootArgs(t,
+		"teach",
+		"--home", home,
+		"--query", query,
+		"--resource-type", "zone",
+		"--resource", "54",
+		"--agent",
+	)
+	if err != nil {
+		t.Fatalf("teach: %v", err)
+	}
+	var taught struct {
+		Recorded bool `json:"recorded"`
+	}
+	unmarshalAgentResults(t, stdout, &taught)
+	if !taught.Recorded {
+		t.Fatalf("teach did not record: %q", stdout)
+	}
+
+	stdout, _, err = runRootArgs(t,
+		"learnings", "list",
+		"--home", home,
+		"--agent",
+	)
+	if err != nil {
+		t.Fatalf("learnings list: %v", err)
+	}
+	var listed []learningRow
+	unmarshalAgentResults(t, stdout, &listed)
+	if len(listed) == 0 {
+		t.Fatalf("fresh teach invisible to learnings list under --home; stdout=%q", stdout)
+	}
+	if !strings.Contains(listed[0].QueryPattern, "probe") {
+		t.Errorf("listed row %+v does not look like the taught probe", listed[0])
+	}
+
+	stdout, _, err = runRootArgs(t,
+		"learnings", "forget", query,
+		"--all",
+		"--home", home,
+		"--agent",
+	)
+	if err != nil {
+		t.Fatalf("learnings forget: %v", err)
+	}
+	var forgot struct {
+		Deleted int64 `json:"deleted"`
+	}
+	unmarshalAgentResults(t, stdout, &forgot)
+	if forgot.Deleted != 1 {
+		t.Errorf("learnings forget deleted = %d, want 1 (stdout=%q)", forgot.Deleted, stdout)
+	}
+
+	stdout, _, err = runRootArgs(t,
+		"learnings", "list",
+		"--home", home,
+		"--agent",
+	)
+	if err != nil {
+		t.Fatalf("learnings list after forget: %v", err)
+	}
+	var after []learningRow
+	unmarshalAgentResults(t, stdout, &after)
+	if len(after) != 0 {
+		t.Errorf("forgotten row still listed: %+v (stdout=%q)", after, stdout)
+	}
+
+	// Both commands must have read the same database file: the one
+	// --home relocates the data dir into.
+	if _, statErr := os.Stat(filepath.Join(home, "data", "data.db")); statErr != nil {
+		t.Errorf("--home data db missing at %s: %v", filepath.Join(home, "data", "data.db"), statErr)
+	}
+}
 
 // TestNewLearnConfig_BuildsConfig pins that the emitted init shim
 // returns a usable *entities.Config. Whether the spec declared

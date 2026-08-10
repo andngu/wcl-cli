@@ -226,13 +226,21 @@ func TestTeachPlaybook_RequiresContent(t *testing.T) {
 	home := withTempLearnHome(t)
 	dbPath := filepath.Join(home, "data.db")
 
-	_, _, err := runRootArgs(t,
+	_, stderr, err := runRootArgs(t,
 		"teach-playbook",
 		"--query", "x",
 		"--db", dbPath,
 	)
 	if err == nil {
 		t.Fatal("expected error when neither playbook nor notes provided")
+	}
+	// teach-playbook is not a silent surface (unlike `teach`): the usage
+	// rejection must name the missing flags on stderr, not exit 2 silently.
+	if !strings.Contains(stderr, "at least one of --playbook-file, --playbook-json, --notes-file, --notes") {
+		t.Errorf("usage rejection should name the missing flags on stderr; got stderr=%q", stderr)
+	}
+	if ExitCode(err) != 2 {
+		t.Errorf("ExitCode(err) = %d, want 2 (usage convention)", ExitCode(err))
 	}
 }
 
@@ -241,13 +249,19 @@ func TestTeachPlaybook_RequiresQuery(t *testing.T) {
 	dbPath := filepath.Join(home, "data.db")
 	notesPath := writePlaybookFile(t, home, "n.md", "some notes")
 
-	_, _, err := runRootArgs(t,
+	_, stderr, err := runRootArgs(t,
 		"teach-playbook",
 		"--notes-file", notesPath,
 		"--db", dbPath,
 	)
 	if err == nil {
 		t.Fatal("expected error when --query is missing")
+	}
+	if !strings.Contains(stderr, "teach-playbook requires --query") {
+		t.Errorf("usage rejection should name the missing flag on stderr; got stderr=%q", stderr)
+	}
+	if ExitCode(err) != 2 {
+		t.Errorf("ExitCode(err) = %d, want 2 (usage convention)", ExitCode(err))
 	}
 }
 
