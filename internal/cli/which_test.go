@@ -101,3 +101,60 @@ func TestWhichIndex_ExistsAndIsWellFormed(t *testing.T) {
 		}
 	}
 }
+
+// Table-driven acceptance: the queries that dogfooding reported as
+// mis-resolving must each land on the intended command first, scored
+// against the REAL generated index (not the fixture). Ties break on
+// declaration order, so these are exact top-1 assertions.
+func TestWhich_RealIndexResolutions(t *testing.T) {
+	cases := []struct {
+		name  string
+		query string
+		want  string
+	}{
+		{"top logs for a boss", "top logs for a boss", "rankings encounter"},
+		{"who attended both raid nights", "who attended both raid nights", "roster overlap"},
+		{"find the zone id by name", "find the zone id by name", "world search"},
+		{"how many api points are left", "how many api points are left", "points ledger"},
+		{"is this character improving week to week", "is this character improving week to week", "character trend"},
+		{"how did our raid progress on a boss", "how did our raid progress on a boss", "report progress"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := rankWhich(whichIndex, tc.query, 1)
+			if len(got) == 0 {
+				t.Fatalf("query %q: expected a match for %q, got zero matches", tc.query, tc.want)
+			}
+			if got[0].Entry.Command != tc.want {
+				t.Errorf("query %q: top match want %q, got %q (score %d)", tc.query, tc.want, got[0].Entry.Command, got[0].Score)
+			}
+		})
+	}
+}
+
+// The agent-facing learning-loop commands must be reachable through
+// `which`; they are appended after the hero capabilities so they never
+// shadow the seven features in declaration-order tie-breaks.
+func TestWhich_LearningLoopCommandsIndexed(t *testing.T) {
+	for _, query := range []string{"search previous answers", "record a query to resource mapping", "report a cli bug"} {
+		got := rankWhich(whichIndex, query, 1)
+		if len(got) == 0 {
+			t.Errorf("query %q: expected a learning-loop command to surface, got zero matches", query)
+			continue
+		}
+		switch query {
+		case "search previous answers":
+			if got[0].Entry.Command != "recall" {
+				t.Errorf("query %q: want recall, got %q", query, got[0].Entry.Command)
+			}
+		case "record a query to resource mapping":
+			if got[0].Entry.Command != "teach" {
+				t.Errorf("query %q: want teach, got %q", query, got[0].Entry.Command)
+			}
+		case "report a cli bug":
+			if got[0].Entry.Command != "feedback" {
+				t.Errorf("query %q: want feedback, got %q", query, got[0].Entry.Command)
+			}
+		}
+	}
+}

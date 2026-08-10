@@ -4,6 +4,7 @@ package cli
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -33,48 +34,73 @@ var whichIndex = []whichEntry{
 	{Command: "rankings encounter", Description: "Top logs for any encounter filtered by class, spec, and metric — no GraphQL knowledge required.", Group: "Typed GraphQL, zero GraphQL", WhyItMatters: "Use this for global or regional top-log leaderboards when comparing specs or hunting reference logs."},
 	{Command: "roster overlap", Description: "Attendance counts, newcomers, and missing players across multiple raid-night reports.", Group: "Local state that compounds", WhyItMatters: "Use this when the question spans multiple reports, like who attended every night this week."},
 	{Command: "world search", Description: "Find zone, encounter, class, and spec IDs by fuzzy name from a local cache — zero API points spent (run 'world sync' once to populate it).", Group: "Points-aware by design", WhyItMatters: "Run 'world sync' once, then use this first to resolve encounter or zone IDs before ranking and report queries, for free."},
+	// Agent-facing learning-loop commands. These live after the hero
+	// capabilities so declaration order still favors the seven features
+	// the skill advertises, and their groups are deliberately named to
+	// avoid colliding with capability vocabulary.
+	{Command: "recall", Description: "Search previous answers to this question in the local learning store before spending API points on discovery.", Group: "Self-learning loop", WhyItMatters: "Run this first when a question looks familiar; a stored hit costs nothing."},
+	{Command: "teach", Description: "Record a query -> resource mapping so a later 'recall' returns the answer without repeating discovery.", Group: "Self-learning loop", WhyItMatters: "Call this after a successful discovery so the next agent skips the same work."},
+	{Command: "feedback", Description: "Report friction or a bug in this CLI; files a local record and optionally opens a GitHub issue.", Group: "Agent feedback", WhyItMatters: "Use this when the CLI blocks you, so the problem reaches the maintainer instead of dying in a transcript."},
 }
 
 // whichMatch pairs an index entry with its ranking score for a query.
-// Higher score means stronger match. The ranker is naive (exact token
-// then substring then group tag) because 20-40 entries do not need
-// semantic retrieval - a ranker upgrade is a future change that would
-// not break this contract.
+// Higher score means stronger match. The ranker is lexical (token
+// overlap weighted so command tokens dominate prose) because 20-40
+// entries do not need semantic retrieval - a ranker upgrade is a
+// future change that would not break this contract.
 type whichMatch struct {
 	Entry whichEntry `json:"entry"`
 	Score int        `json:"score"`
 }
 
+// whichStopwords are English function words stripped from a query
+// before scoring. Without this filter a token like "a" is a substring
+// of nearly every group tag and description, so every entry ties at a
+// low score and the winner is decided by declaration order instead of
+// relevance.
+var whichStopwords = map[string]bool{
+	"a": true, "an": true, "the": true, "of": true, "for": true,
+	"to": true, "in": true, "on": true, "is": true, "are": true,
+	"and": true, "or": true, "how": true, "what": true, "when": true,
+	"who": true, "which": true, "do": true, "does": true, "my": true,
+	"i": true,
+}
+
 // rankWhich returns up to `limit` best matches for `query` against the
-// index, sorted by descending score. Score breakdown:
+// index, sorted by descending score. Scoring is per query token, after
+// stopwords are removed:
 //
-//	+3  exact token match on the command's leaf or full path
-//	+2  substring match on the command (any part)
-//	+2  substring match on the description
-//	+1  group tag contains the query as a word
+//	+3  the token is exactly one of the command path's tokens
+//	+2  the token is a substring of the command path (and not an exact
+//	    token match - the two never both apply)
+//	+2  the token is a substring of the entry's prose (Description
+//	    plus WhyItMatters)
+//	+1  the token is a substring of the group tag
 //
-// Ties break on declaration order in the index. An empty query returns
-// every entry at score 0 in declaration order - this is the "list all"
-// behavior the skill documents for broad agent discovery.
+// Plus +2 once if the whole query is a substring of the command path.
+//
+// Ties break on declaration order in the index. An empty query - or a
+// query that is nothing but stopwords - returns every entry at score 0
+// in declaration order: that is the "list all" behavior the skill
+// documents for broad agent discovery.
 func rankWhich(index []whichEntry, query string, limit int) []whichMatch {
 	if limit <= 0 {
 		limit = 3
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
 	if q == "" {
-		out := make([]whichMatch, 0, len(index))
-		for _, e := range index {
-			out = append(out, whichMatch{Entry: e, Score: 0})
-		}
-		return out
+		return rankWhichAll(index)
 	}
-	qTokens := strings.Fields(q)
+	qTokens := make([]string, 0, 4)
+	for _, t := range strings.Fields(q) {
+		if !whichStopwords[t] {
+			qTokens = append(qTokens, t)
+		}
+	}
 
 	scored := make([]whichMatch, 0, len(index))
-	for i, e := range index {
-		score := whichScoreEntry(e, q, qTokens)
-		scored = append(scored, whichMatch{Entry: e, Score: score})
-		_ = i
+	for _, e := range index {
+		scored = append(scored, whichMatch{Entry: e, Score: whichScoreEntry(e, q, qTokens)})
 	}
 
 	sort.SliceStable(scored, func(i, j int) bool {
@@ -94,38 +120,41 @@ func rankWhich(index []whichEntry, query string, limit int) []whichMatch {
 	return filtered
 }
 
+// whichScoreEntry scores one entry against the pre-filtered query
+// tokens. Command tokens dominate: a token that names the command
+// outright is worth more than the same token buried in prose, so a
+// query like "roster overlap" cannot be outranked by an entry that
+// merely mentions rosters. Prose covers Description and WhyItMatters
+// together because WhyItMatters is written as "use this when the
+// question is ..." - it is the field that most often carries the
+// user's own phrasing.
 func whichScoreEntry(e whichEntry, query string, qTokens []string) int {
 	score := 0
 	cmd := strings.ToLower(e.Command)
 	cmdTokens := strings.Fields(cmd)
-	desc := strings.ToLower(e.Description)
+	prose := strings.ToLower(e.Description + " " + e.WhyItMatters)
 	group := strings.ToLower(e.Group)
 
-	// Exact token match on the command path (any token).
 	for _, qt := range qTokens {
-		for _, ct := range cmdTokens {
-			if qt == ct {
-				score += 3
-				break
-			}
+		// Command path: exact token beats a substring hit, and the two
+		// are mutually exclusive so a leaf-name match does not score
+		// twice for the same evidence.
+		if slices.Contains(cmdTokens, qt) {
+			score += 3
+		} else if strings.Contains(cmd, qt) {
+			score += 2
+		}
+		if strings.Contains(prose, qt) {
+			score += 2
+		}
+		if group != "" && strings.Contains(group, qt) {
+			score++
 		}
 	}
-	// Substring match on the full command (covers hyphenated leaves).
+	// Whole-query substring on the command path: rare, and when it
+	// fires the caller has effectively typed the command name.
 	if strings.Contains(cmd, query) {
 		score += 2
-	}
-	// Substring match on the description.
-	if strings.Contains(desc, query) {
-		score += 2
-	}
-	// Group tag match.
-	if group != "" {
-		for _, qt := range qTokens {
-			if strings.Contains(group, qt) {
-				score += 1
-				break
-			}
-		}
 	}
 	return score
 }
@@ -136,14 +165,16 @@ func newWhichCmd(flags *rootFlags) *cobra.Command {
 		Use:   "which [query]",
 		Short: "Find the command that implements a capability",
 		Annotations: map[string]string{
-			"mcp:read-only":       "true",
+			"mcp:read-only":        "true",
 			"wcl:typed-exit-codes": "0,2",
 		},
 		Long: `which resolves a natural-language capability query (for example, "search messages" or "stale tickets") to the best matching command from this CLI's curated feature index.
 
 Exit codes:
   0  at least one match found
-  2  no confident match - the query did not score against any indexed capability; fall back to '--help' or 'search' if this CLI has one`,
+  2  no confident match - the query did not score against any indexed capability; fall back to '--help' or 'search' if this CLI has one
+
+Under --json (or --agent) a query with no match still exits 0 and returns an empty matches array, so scripts can branch on matches.length == 0 instead of parsing a usage error; the typed exit-2 above applies only to terminal output.`,
 		Example: `  wcl-cli which "stale tickets"
   wcl-cli which "bottleneck"
   wcl-cli which --limit 1 "send message"
