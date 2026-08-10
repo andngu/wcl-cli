@@ -18,7 +18,7 @@ func newGraphqlPromotedCmd(flags *rootFlags) *cobra.Command {
 		Use:         "graphql",
 		Short:       "Execute a raw GraphQL query (escape hatch for anything the typed commands don't cover)",
 		Long:        "Execute a raw GraphQL query (escape hatch for anything the typed commands don't cover)",
-		Example:     "  wcl-cli graphql query --query '{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }'",
+		Example:     "  wcl-cli graphql --query '{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }'",
 		Annotations: map[string]string{"wcl:endpoint": "graphql.query", "wcl:method": "POST", "wcl:path": "/api/v2/client", "mcp:read-only": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Bare invocation of a command with a required flag/body prints help

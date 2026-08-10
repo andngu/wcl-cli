@@ -12,7 +12,7 @@ func newNovelCharacterCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "character",
-		Short:       "character subcommands: trend",
+		Short:       "character subcommands: encounter, parses, snapshot, trend",
 		Annotations: map[string]string{"mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}

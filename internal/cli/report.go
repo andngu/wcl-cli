@@ -12,7 +12,7 @@ func newNovelReportCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "report",
-		Short:       "report subcommands: parses, progress",
+		Short:       "report subcommands: actors, events, fights, parses, progress, table",
 		Annotations: map[string]string{"mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}

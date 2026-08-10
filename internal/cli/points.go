@@ -12,7 +12,7 @@ func newNovelPointsCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "points",
-		Short:       "points subcommands: ledger",
+		Short:       "points subcommands: ledger, status",
 		Annotations: map[string]string{"mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}

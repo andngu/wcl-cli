@@ -12,7 +12,7 @@ func newNovelWorldCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "world",
-		Short:       "world subcommands: search",
+		Short:       "world subcommands: encounters, search, sync, zones",
 		Annotations: map[string]string{"mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
