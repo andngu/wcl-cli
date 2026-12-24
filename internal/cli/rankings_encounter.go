@@ -60,12 +60,12 @@ Resolve encounter IDs via 'world search'.`, "\n"),
 			if flagClass != "" {
 				rankArgs = append(rankArgs, "className: $class")
 				varDecl += ", $class: String"
-				vars["class"] = flagClass
+				vars["class"] = strings.ReplaceAll(flagClass, " ", "")
 			}
 			if flagSpec != "" {
 				rankArgs = append(rankArgs, "specName: $spec")
 				varDecl += ", $spec: String"
-				vars["spec"] = flagSpec
+				vars["spec"] = strings.ReplaceAll(flagSpec, " ", "")
 			}
 			if flagRegion != "" {
 				rankArgs = append(rankArgs, "serverRegion: $region")
@@ -88,11 +88,15 @@ Resolve encounter IDs via 'world search'.`, "\n"),
 			if err := gqlUnwrap(data, &encounter, "worldData", "encounter"); err != nil {
 				return err
 			}
+			rankings := encounter.CharacterRankings
+			if strings.EqualFold(flagMetric, "playerscore") {
+				rankings = dropRankingAmounts(rankings)
+			}
 			out := map[string]any{
 				"encounter_id": encounter.ID,
 				"encounter":    encounter.Name,
 				"metric":       strings.ToLower(flagMetric),
-				"rankings":     encounter.CharacterRankings,
+				"rankings":     rankings,
 			}
 			return printJSONFiltered(cmd.OutOrStdout(), out, flags)
 		},
@@ -103,4 +107,23 @@ Resolve encounter IDs via 'world search'.`, "\n"),
 	cmd.Flags().StringVar(&flagRegion, "region", "", "Restrict to a server region: us, eu, kr, tw, cn (default: worldwide)")
 	cmd.Flags().IntVar(&flagPage, "page", 1, "Leaderboard page (100 entries per page)")
 	return cmd
+}
+
+// dropRankingAmounts removes each entry's amount. For playerscore the API's
+// amount is an internal sort key (around -4.8e8), and score is the real value.
+func dropRankingAmounts(raw json.RawMessage) json.RawMessage {
+	var page map[string]json.RawMessage
+	var entries []map[string]json.RawMessage
+	if json.Unmarshal(raw, &page) != nil || json.Unmarshal(page["rankings"], &entries) != nil {
+		return raw
+	}
+	for _, e := range entries {
+		delete(e, "amount")
+	}
+	page["rankings"], _ = json.Marshal(entries)
+	out, err := json.Marshal(page)
+	if err != nil {
+		return raw
+	}
+	return out
 }

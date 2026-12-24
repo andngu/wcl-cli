@@ -935,7 +935,11 @@ func camelToKebab(s string) string {
 
 // printOutputWithFlags routes output through the right format based on flags.
 func printOutputWithFlags(w io.Writer, data json.RawMessage, flags *rootFlags) error {
-	return printOutputWithFlagsMeta(w, data, flags, map[string]any{"source": "local"})
+	source := "local"
+	if flags.fetchedLive {
+		source = "live"
+	}
+	return printOutputWithFlagsMeta(w, data, flags, map[string]any{"source": source})
 }
 
 func printOutputWithFlagsMeta(w io.Writer, data json.RawMessage, flags *rootFlags, agentMeta map[string]any) error {

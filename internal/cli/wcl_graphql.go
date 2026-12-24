@@ -64,7 +64,43 @@ func gqlQuery(ctx context.Context, flags *rootFlags, commandName, query string, 
 		return nil, apiErr(fmt.Errorf("GraphQL response had no data"))
 	}
 	recordPointsSample(ctx, flags, commandName, envelope.Data)
+	if msg := embeddedScalarError(envelope.Data); msg != "" {
+		return nil, apiErr(fmt.Errorf("API error: %s", msg))
+	}
+	flags.fetchedLive = true
 	return envelope.Data, nil
+}
+
+// embeddedScalarError finds an error the API reports inside a JSON scalar
+// field (characterRankings, zoneRankings, table, ...) as {"error": "..."},
+// which arrives with HTTP 200 and no GraphQL errors entry.
+func embeddedScalarError(data json.RawMessage) string {
+	var v any
+	if json.Unmarshal(data, &v) != nil {
+		return ""
+	}
+	var walk func(any) string
+	walk = func(v any) string {
+		switch t := v.(type) {
+		case map[string]any:
+			if msg, ok := t["error"].(string); ok && len(t) == 1 {
+				return msg
+			}
+			for _, child := range t {
+				if msg := walk(child); msg != "" {
+					return msg
+				}
+			}
+		case []any:
+			for _, child := range t {
+				if msg := walk(child); msg != "" {
+					return msg
+				}
+			}
+		}
+		return ""
+	}
+	return walk(v)
 }
 
 // openWCLStore opens the local SQLite store and ensures the hand-authored

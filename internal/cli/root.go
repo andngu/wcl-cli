@@ -45,6 +45,9 @@ type rootFlags struct {
 	maxAge        time.Duration
 	dataSource    string
 	freshnessMeta any
+	// fetchedLive records that this invocation's output came from a live
+	// API response, so the default agent envelope labels it "live".
+	fetchedLive bool
 
 	// deliverBuf captures command output when --deliver is set to a
 	// non-stdout sink. Flushed to the sink after Execute returns.

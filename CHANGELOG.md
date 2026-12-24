@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixes: rankings and live output
+
+- `rankings encounter --class` and `--spec` accept spaced names such as `"Death Knight"` and `"Beast Mastery"`, as well as `DeathKnight` and `BeastMastery`.
+- When the API puts an error inside a result field, for example `{"error":"Tank HPS ranks not supported for this zone."}`, the command fails with exit code 5. It no longer prints the error as data with exit code 0. This applies to every typed command, including rankings, character, and report queries.
+- Typed commands that fetch from the API now set `meta.source` to `live` in the `--agent` envelope. Before, `rankings encounter`, `report fights`, `report parses`, `report progress`, `guild reports`, `points status`, `ratelimit`, and others set it to `local`. Reads from the local store still set `local`.
+- `rankings encounter --metric playerscore` drops the `amount` field from each entry. For this metric the API sends an internal sort value (about -480000000) as `amount`. The real value is `score`. Other metrics are unchanged.
+
 ### Feedback: GitHub issue sink
 
 - `wcl-cli feedback` gains an opt-in GitHub sink: set `WARCRAFT_LOGS_FEEDBACK_GITHUB_REPO=owner/repo` and a token (`WARCRAFT_LOGS_FEEDBACK_GITHUB_TOKEN`, `GITHUB_TOKEN`, or `GH_TOKEN`) and, under the existing `--send` / `WARCRAFT_LOGS_FEEDBACK_AUTO_SEND=true` gate, each feedback entry is filed as a GitHub issue labeled `agent-feedback`. The local `feedback.jsonl` write still happens first; delivery failures warn instead of erroring. `agent-context`'s `feedback_endpoint_configured` now also reports true when the GitHub sink is configured.
