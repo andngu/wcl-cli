@@ -175,6 +175,7 @@ Highlights (not in the official API docs):
   • character trend   Track how a character's parse percentiles change across weeks — history Warcraft Logs itself never stores (run 'character snapshot' after each raid night to build it).
   • report progress   One command turns a raid night's report into a pull-by-pull progression curve with boss HP per wipe.
   • report parses   Every player's parse percentile per kill in one report, colored by Warcraft Logs tier.
+  • report export-log   Rebuild a WoWCombatLog text file from a report, for tools that read raw combat logs.
   • rankings encounter   Top logs for any encounter filtered by class, spec, and metric — no GraphQL knowledge required.
   • roster overlap   Attendance counts, newcomers, and missing players across multiple raid-night reports.
   • world search   Find zone, encounter, class, and spec IDs by fuzzy name from a local cache — zero API points spent (run 'world sync' once to populate it).

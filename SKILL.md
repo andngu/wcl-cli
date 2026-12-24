@@ -102,6 +102,15 @@ These capabilities aren't available in any other tool for this API.
   ```bash
   wcl-cli report parses AbCdEf1234567890 --json --select rankings
   ```
+- **`report export-log`** — Rebuild a WoWCombatLog text file from a report, for tools that read raw combat logs.
+
+  _Use this when you need the raw log behind a report and do not have the original file. It writes a file and costs roughly 10 to 20 points per raid pull and 35 per Mythic+ run, so pass `--fight` unless you want the whole report._
+
+  ```bash
+  wcl-cli report export-log AbCdEf1234567890 --fight 3 --output pull3.txt --agent
+  ```
+
+  The file is a close reconstruction, not the original. Warcraft Logs does not keep failed casts, the recording player's party and target flags, real creature GUIDs, the client build, or anything between fights. Do not upload the file to Warcraft Logs.
 
 ### Typed GraphQL, zero GraphQL
 - **`rankings encounter`** — Top logs for any encounter filtered by class, spec, and metric — no GraphQL knowledge required.
