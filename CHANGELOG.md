@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### New: `report export-log`
+
+- `wcl-cli report export-log <code>` rebuilds a WoWCombatLog text file from a report. It exports every fight, or the ones passed with `--fight`.
+- Realm IDs in player GUIDs come from the API. Timestamps use this machine's time zone unless `--utc-offset` is set.
+- An existing file is kept unless `--force` is set. A failed export leaves no partial file.
+- The summary lists event types the command could not convert (`unmapped_events`) and realms it could not resolve (`unknown_realms`).
+
 ### Fixes: rankings and live output
 
 - `rankings encounter --class` and `--spec` accept spaced names such as `"Death Knight"` and `"Beast Mastery"`, as well as `DeathKnight` and `BeastMastery`.

@@ -31,11 +31,12 @@ var whichIndex = []whichEntry{
 	{Command: "character trend", Description: "Track how a character's parse percentiles change across weeks — history Warcraft Logs itself never stores (run 'character snapshot' after each raid night to build it).", Group: "Local state that compounds", WhyItMatters: "Use this when the question is about improvement over time, not the current best parse."},
 	{Command: "report progress", Description: "One command turns a raid night's report into a pull-by-pull progression curve with boss HP per wipe.", Group: "Raid-night debrief", WhyItMatters: "Use this for post-raid debriefs on one encounter's progression instead of paging raw fight lists."},
 	{Command: "report parses", Description: "Every player's parse percentile per kill in one report, colored by Warcraft Logs tier.", Group: "Raid-night debrief", WhyItMatters: "Use this for whole-raid performance review of a single night, not one character's history."},
+	{Command: "report export-log", Description: "Rebuild a WoWCombatLog text file from a report, for tools that read raw combat logs.", Group: "Raid-night debrief", WhyItMatters: "Use this when you need the raw log behind a report and do not have the original file."},
 	{Command: "rankings encounter", Description: "Top logs for any encounter filtered by class, spec, and metric — no GraphQL knowledge required.", Group: "Typed GraphQL, zero GraphQL", WhyItMatters: "Use this for global or regional top-log leaderboards when comparing specs or hunting reference logs."},
 	{Command: "roster overlap", Description: "Attendance counts, newcomers, and missing players across multiple raid-night reports.", Group: "Local state that compounds", WhyItMatters: "Use this when the question spans multiple reports, like who attended every night this week."},
 	{Command: "world search", Description: "Find zone, encounter, class, and spec IDs by fuzzy name from a local cache — zero API points spent (run 'world sync' once to populate it).", Group: "Points-aware by design", WhyItMatters: "Run 'world sync' once, then use this first to resolve encounter or zone IDs before ranking and report queries, for free."},
 	// Agent-facing learning-loop commands. These live after the hero
-	// capabilities so declaration order still favors the seven features
+	// capabilities so declaration order still favors the eight features
 	// the skill advertises, and their groups are deliberately named to
 	// avoid colliding with capability vocabulary.
 	{Command: "recall", Description: "Search previous answers to this question in the local learning store before spending API points on discovery.", Group: "Self-learning loop", WhyItMatters: "Run this first when a question looks familiar; a stored hit costs nothing."},
