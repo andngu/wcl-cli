@@ -319,6 +319,10 @@ func (f *fightWriter) line(e *event) (line string, known bool) {
 		return fmt.Sprintf("SPELL_EXTRA_ATTACKS,%s,%d", f.spellPrefix(e), e.ExtraAttacks), true
 	case "instakill":
 		return "SPELL_INSTAKILL," + f.spellPrefix(e) + ",0", true
+	case "worldmarkerplaced":
+		return fmt.Sprintf("WORLD_MARKER_PLACED,%d,%d,%.2f,%.2f", e.MapID, e.Icon-1, e.Y/100, 0-e.X/100), true
+	case "worldmarkerremoved":
+		return fmt.Sprintf("WORLD_MARKER_REMOVED,%d", e.Icon-1), true
 	case "death":
 		return fmt.Sprintf("UNIT_DIED,%s,%s,%d", noUnit, f.target(e), b2i(e.Feign)), true
 	case "staggerclear":

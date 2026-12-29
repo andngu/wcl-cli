@@ -6,6 +6,7 @@
 
 - `wcl-cli report export-log <code>` rebuilds a WoWCombatLog text file from a report. It exports every fight, or the ones passed with `--fight`.
 - Realm IDs in player GUIDs come from the API. Timestamps use this machine's time zone unless `--utc-offset` is set.
+- Floor markers placed or removed during a fight are exported. Warcraft Logs does not keep markers set between fights.
 - An existing file is kept unless `--force` is set. A failed export leaves no partial file.
 - The summary lists event types the command could not convert (`unmapped_events`) and realms it could not resolve (`unknown_realms`).
 
