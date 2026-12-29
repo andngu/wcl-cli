@@ -126,6 +126,7 @@ type event struct {
 	Feign            bool `json:"feign"`
 	EmpowermentLevel int  `json:"empowermentLevel"`
 	ExtraAttacks     int  `json:"extraAttacks"`
+	Icon             int  `json:"icon"` // worldmarker* only, 1-8
 
 	EncounterID int    `json:"encounterID"`
 	Name        string `json:"name"`

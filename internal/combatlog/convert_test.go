@@ -86,6 +86,13 @@ func TestEventLines(t *testing.T) {
 		events []string
 		want   []string
 	}{
+		"floor markers count from 0 and use the log's axes": {
+			events: []string{
+				`{"timestamp":1000,"type":"worldmarkerremoved","icon":8}`,
+				`{"timestamp":1000,"type":"worldmarkerplaced","mapID":3095,"x":-1339,"y":181305,"icon":8}`,
+			},
+			want: []string{`WORLD_MARKER_REMOVED,7`, `WORLD_MARKER_PLACED,3095,7,1813.05,13.39`},
+		},
 		"overkill is added back to the amount": {
 			events: []string{`{"timestamp":1000,"type":"damage","sourceID":1,"targetID":9,"abilityGameID":116,"hitType":2,"amount":100,"overkill":50,"unmitigatedAmount":70,"isAoE":false,` + targetState + `}`},
 			want:   []string{`SPELL_DAMAGE,` + tank + `,` + boss + `,116,"Frostbolt",0x10,` + bossState + `,150,70,50,16,0,0,0,1,nil,nil,ST`},
